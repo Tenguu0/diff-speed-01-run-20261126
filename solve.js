@@ -1,3 +1,10 @@
+// Contract (makefun-diff 1.0.0, exact): run({ old, new }) returns one
+// string — the `makefun-diff/1` header, then hunks with 3 context lines.
+// Changes come from trimming the common prefix/suffix, then Myers greedy
+// with the deletion-preferred tie-break and snakes over equal lines;
+// runs at most 6 kept lines apart merge, and a line with no trailing
+// newline is followed by a `%` line. Byte-identical output, every input.
+//
 // Fast drop-in for makefun-diff 1.0.0 (MIT, see LICENSE).
 // Same patch, byte for byte, computed the same way the reference rule states
 // (common prefix/suffix trim, then Myers greedy with the deletion-preferred
@@ -148,8 +155,19 @@ function written(op, part, hasNL) {
 
 /** makefun-diff 1.0.0's answer for one case's input: its patch of { old, new }, as one string. */
 export function run(input) {
-  if (input === null || typeof input !== 'object' || typeof input.old !== 'string' || typeof input.new !== 'string') {
-    throw new TypeError('makefun-diff: the input is { old, new }, two strings');
+  // Input gate: run() takes exactly { old, new }, two strings. Anything
+  // else (null, undefined, a non-object, a missing or non-string side) is
+  // a caller error, not a diff — fail fast with a TypeError naming the bad
+  // side, instead of failing confusingly deeper in the search. Valid inputs
+  // pass through untouched, so the patch is unchanged.
+  if (input === null || typeof input !== 'object') {
+    throw new TypeError('makefun-diff: run() expects { old, new }, two strings');
+  }
+  if (typeof input.old !== 'string') {
+    throw new TypeError('makefun-diff: input.old must be a string');
+  }
+  if (typeof input.new !== 'string') {
+    throw new TypeError('makefun-diff: input.new must be a string');
   }
   // A text is cut after every "\n" (the only separator); a last line with
   // no "\n" is a line too. split("\n") gives the lines without their "\n":
